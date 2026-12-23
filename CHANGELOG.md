@@ -7,6 +7,13 @@ versioning follows [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+- `assetfeed` sentiment plugin: daily mention count and Sentiment Index from the AssetFeed API, without an LLM call
+
+---
+
 ## [1.0.0] — 2026-06-30
 
 First stable release. Modular AI trading agent with full plugin system, paper-mode safety default, and 39 passing tests at 100% coverage.

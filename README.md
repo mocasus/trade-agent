@@ -73,7 +73,7 @@ python -m trade_agent --config config.yaml  # Paper mode default
 - **strategy**: llm | rule | partial_exit | rule_builder
 - **exchange**: ccxt | paper | bybit_futures
 - **notifier**: telegram | discord | webhook | console
-- **sentiment**: rss_llm | none
+- **sentiment**: rss_llm | assetfeed | none
 - **risk_profile**: conservative | moderate | aggressive | trailing_stop | kelly_sizing
 
 ## Safety
@@ -90,7 +90,7 @@ python -m trade_agent --config config.yaml  # Paper mode default
 
 ## ✨ Features
 
-- 🧩 **Plugin system** — 7 swappable slots, 21 built-in plugins
+- 🧩 **Plugin system** — 7 swappable slots, 22 built-in plugins
 - 🤖 **LLM strategy** — OpenAI-compatible API analyzes market context → structured decision
 - 📊 **Technical indicators** — RSI, MACD, EMA, Bollinger Bands, ATR
 - 🔄 **Trailing stop-loss** — follows price up, never goes down
@@ -147,7 +147,7 @@ Core loop only knows interfaces. Swap any plugin without touching core.
 | strategy | `StrategyInterface` | llm, rule, partial_exit, rule_builder |
 | exchange | `ExchangeInterface` | ccxt, paper, bybit_futures |
 | notifier | `NotifierInterface` | telegram, discord, webhook, console |
-| sentiment | `SentimentInterface` | rss_llm, none |
+| sentiment | `SentimentInterface` | rss_llm, assetfeed, none |
 | risk_profile | `RiskProfileInterface` | conservative, moderate, aggressive, trailing_stop, kelly_sizing |
 | indicators | `IndicatorPluginInterface` | ta (RSI, MACD, EMA, BB, ATR) |
 
@@ -168,6 +168,33 @@ def register():
 ```
 
 Config: `plugins.strategy: "my_quant"`
+
+### AssetFeed Sentiment
+
+`assetfeed` reads two daily figures for a coin from the [AssetFeed API](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=trade-agent):
+the number of posts mentioning it and the Sentiment Index (0 to 100, mapped to -1.0 to 1.0).
+No LLM call is needed for this step.
+
+```yaml
+plugins:
+  sentiment: assetfeed
+sentiment:
+  assetfeed:
+    refresh_hours: 24
+    identifiers:          # optional, skips the symbol search
+      BTC: bitcoin
+```
+
+```bash
+export ASSETFEED_API_KEY=your-key
+```
+
+- The data is daily (UTC) and can be a few days old. The date is part of the summary.
+- Only crypto symbols are looked up (`BTCUSDT`, `BTC/USDT`).
+- A day without a value is skipped. If the last 7 days have none, there is no sentiment.
+- `ASSETFEED_DAYS` (3, 7, 14, 30, 90, 180 or 365) asks for another period, if your key allows it.
+- The default LLM prompt does not fill in `{news}` at the moment. To send the summary to the
+  model, set `strategy.prompt.custom_template` to a file that contains `{news}`.
 
 ## Advanced Features
 
@@ -298,7 +325,7 @@ trade_agent/
     ├── strategy/         # llm, rule, partial_exit, rule_builder
     ├── exchange/         # ccxt, paper, bybit_futures
     ├── notifier/         # telegram, discord, webhook, console
-    ├── sentiment/        # rss_llm, none
+    ├── sentiment/        # rss_llm, assetfeed, none
     ├── risk_profile/     # conservative, moderate, aggressive, trailing_stop, kelly_sizing
     └── indicators/       # ta (RSI, MACD, EMA, BB, ATR)
 ```
